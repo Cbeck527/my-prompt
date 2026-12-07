@@ -17,6 +17,9 @@ target
 .direnv/
 !.envrc
 
+# Amp orb portals
+.amp/portals/
+
 # Website
 www/node_modules/
 www/dist/

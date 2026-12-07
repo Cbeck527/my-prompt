@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Prepares a fresh Amp orb: builds the flake dev shell, then warms the Rust and
+# website dependencies so agents start with a ready toolchain. Idempotent.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cache_dir="$HOME/.cache/my-prompt"
+cd "$repo_root"
+
+step() {
+  local label="$1" start="$SECONDS"
+  shift
+  echo "==> $label"
+  "$@"
+  echo "<== $label ($((SECONDS - start))s)"
+}
+
+# The orb base template ships single-user Nix with flakes enabled.
+export PATH="$HOME/.nix-profile/bin:$PATH"
+command -v nix >/dev/null || {
+  echo "nix is not installed; this repository's toolchain comes from flake.nix" >&2
+  exit 1
+}
+
+# Trust the flake's nixConfig so `nix build` and `nix flake check` use the
+# my-prompt Cachix cache without prompting.
+nix_conf="$HOME/.config/nix/nix.conf"
+mkdir -p "$(dirname "$nix_conf")"
+grep -Fqx 'accept-flake-config = true' "$nix_conf" 2>/dev/null ||
+  echo 'accept-flake-config = true' >>"$nix_conf"
+
+# Cache the dev shell environment for the login-shell hook that .agents/resume
+# installs. The profile is a GC root that keeps the shell's closure alive.
+write_dev_env() {
+  mkdir -p "$cache_dir"
+  nix print-dev-env --profile "$cache_dir/dev-profile" "$repo_root" >"$cache_dir/dev-env.sh.tmp"
+  mv "$cache_dir/dev-env.sh.tmp" "$cache_dir/dev-env.sh"
+}
+step "nix dev shell" write_dev_env
+set +u
+# shellcheck source=/dev/null
+source "$cache_dir/dev-env.sh"
+set -u
+
+step "cargo fetch" cargo fetch --locked
+step "cargo build" cargo build --locked --all-targets
+step "cargo clippy" cargo clippy --locked --all-targets --all-features
+step "pnpm install" pnpm --dir www install --frozen-lockfile

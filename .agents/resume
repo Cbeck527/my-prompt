@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Loads the flake dev shell into login shells started inside this repository,
+# so Amp and its shells get cargo, pnpm, fish, and the rest of the toolchain.
+# The hook sources the environment that .agents/setup cached and refreshes it
+# only after flake.nix or flake.lock changes. Idempotent and fast.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+profile_marker="# my-prompt Nix development shell"
+
+if ! grep -Fqx "$profile_marker" "$HOME/.bash_profile" 2>/dev/null; then
+  cat >>"$HOME/.bash_profile" <<EOF
+
+$profile_marker
+if [[ -z "\${IN_NIX_SHELL:-}" && ( "\$PWD" == "$repo_root" || "\$PWD" == "$repo_root"/* ) ]]; then
+  my_prompt_env="\$HOME/.cache/my-prompt/dev-env.sh"
+  if [[ ! -s "\$my_prompt_env" || "$repo_root/flake.nix" -nt "\$my_prompt_env" || "$repo_root/flake.lock" -nt "\$my_prompt_env" ]]; then
+    "\$HOME/.nix-profile/bin/nix" print-dev-env --profile "\$HOME/.cache/my-prompt/dev-profile" "$repo_root" >"\$my_prompt_env.tmp" &&
+      mv "\$my_prompt_env.tmp" "\$my_prompt_env"
+  fi
+  [[ -s "\$my_prompt_env" ]] && source "\$my_prompt_env"
+  unset my_prompt_env
+fi
+EOF
+fi
