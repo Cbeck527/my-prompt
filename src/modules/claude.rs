@@ -40,25 +40,30 @@ impl Module for ClaudeModule {
             return None;
         };
 
-        let model = sanitize_display_text(&session.model_name);
-        let used = format_tokens(session.context_used);
-        let total = format_tokens(session.context_total);
-        let pct = session.percentage;
+        // Effort and rate limits are omitted when Claude Code does not report them.
+        let mut parts = vec![sanitize_display_text(&session.model_name).into_owned()];
+        parts.extend(
+            session
+                .effort
+                .as_deref()
+                .map(|effort| sanitize_display_text(effort).into_owned()),
+        );
+        parts.push(format!(
+            "{}/{} ({}%)",
+            format_tokens(session.context_used),
+            format_tokens(session.context_total),
+            session.percentage
+        ));
+        parts.extend(session.five_hour_percentage.map(|pct| format!("5h:{pct}%")));
+        parts.extend(session.seven_day_percentage.map(|pct| format!("7d:{pct}%")));
+        let text = format!("[{}]", parts.join(" "));
 
         if context.no_color {
-            Some(format!("[{model} {used}/{total} ({pct}%)]"))
+            Some(text)
         } else {
             use crate::style::{AnsiStyle, Color};
             let style = AnsiStyle::new(Color::Magenta, false);
-            Some(format!(
-                "{}[{} {}/{} ({}%)]{}",
-                style.start_codes(),
-                model,
-                used,
-                total,
-                pct,
-                AnsiStyle::RESET
-            ))
+            Some(format!("{}{text}{}", style.start_codes(), AnsiStyle::RESET))
         }
     }
 }
@@ -121,12 +126,43 @@ mod tests {
                 context_used: 12845,
                 context_total: 200_000,
                 percentage: 6,
+                ..ClaudeSession::default()
             }),
             ..ModuleContext::default()
         };
 
         let result = module.render(&context);
         assert_eq!(result, Some("[Opus 12k/200k (6%)]".to_string()));
+    }
+
+    #[test]
+    fn module_renders_effort_and_rate_limits_when_reported() {
+        let session = |five_hour_percentage, seven_day_percentage| ClaudeSession {
+            model_name: "Opus".to_string(),
+            effort: Some("high".to_string()),
+            context_used: 15_500,
+            context_total: 200_000,
+            percentage: 8,
+            five_hour_percentage,
+            seven_day_percentage,
+            current_dir: None,
+        };
+        let render = |claude_session| {
+            ClaudeModule.render(&ModuleContext {
+                no_color: true,
+                claude_session: Some(claude_session),
+                ..ModuleContext::default()
+            })
+        };
+
+        assert_eq!(
+            render(session(Some(24), Some(41))),
+            Some("[Opus high 15k/200k (8%) 5h:24% 7d:41%]".to_string())
+        );
+        assert_eq!(
+            render(session(None, Some(41))),
+            Some("[Opus high 15k/200k (8%) 7d:41%]".to_string())
+        );
     }
 
     #[test]
@@ -139,6 +175,7 @@ mod tests {
                 context_used: 5000,
                 context_total: 200_000,
                 percentage: 3,
+                ..ClaudeSession::default()
             }),
             ..ModuleContext::default()
         };
@@ -162,6 +199,7 @@ mod tests {
                 context_used: 1,
                 context_total: 200_000,
                 percentage: 0,
+                ..ClaudeSession::default()
             }),
             ..ModuleContext::default()
         };

@@ -9,37 +9,18 @@ const CLAUDE_INPUT: &str = r#"{
   "model": { "display_name": "Opus" },
   "context_window": {
     "context_window_size": 200000,
-    "used_percentage": 6.0,
-    "current_usage": {
-      "input_tokens": 8500,
-      "cache_creation_input_tokens": 5000,
-      "cache_read_input_tokens": 2000
-    }
-  }
-}"#;
-
-const OVERFLOWING_CLAUDE_INPUT: &str = r#"{
-  "model": { "display_name": "Opus" },
-  "context_window": {
-    "context_window_size": 200000,
-    "current_usage": {
-      "input_tokens": 18446744073709551615,
-      "cache_creation_input_tokens": 1,
-      "cache_read_input_tokens": 0
-    }
+    "total_input_tokens": 15500,
+    "used_percentage": 6.0
   }
 }"#;
 
 const HOSTILE_CLAUDE_INPUT: &str = r#"{
   "model": { "display_name": "safe\u0000\t\n\r\u001b\u007f\u0085 café" },
+  "effort": { "level": "high\u001b" },
   "context_window": {
     "context_window_size": 200000,
-    "used_percentage": 6.0,
-    "current_usage": {
-      "input_tokens": 8500,
-      "cache_creation_input_tokens": 5000,
-      "cache_read_input_tokens": 2000
-    }
+    "total_input_tokens": 15500,
+    "used_percentage": 6.0
   }
 }"#;
 
@@ -268,14 +249,27 @@ fn claude_mode_reads_stdin_and_renders_without_ansi_codes() {
 }
 
 #[test]
-fn claude_mode_treats_overflowing_context_usage_as_invalid_input() {
-    let temp_dir = tempfile::tempdir().expect("create temp dir");
-    let output = run_claude_mode(OVERFLOWING_CLAUDE_INPUT, temp_dir.path());
+fn claude_mode_renders_path_and_git_from_claude_working_directory() {
+    let repository = CliGitRepository::clean();
+    let process_dir = tempfile::tempdir().expect("create process directory");
+    let input = serde_json::json!({
+        "model": { "display_name": "Opus" },
+        "workspace": { "current_dir": repository.path() },
+        "context_window": { "total_input_tokens": 0, "context_window_size": 200_000 }
+    })
+    .to_string();
+
+    let output = run_claude_mode(&input, process_dir.path());
     let stdout = output_text(&output);
+    let process_dir_name = process_dir.path().file_name().expect("process dir name");
 
     assert!(output.status.success(), "{}", error_text(&output));
-    assert!(output.stderr.is_empty(), "{}", error_text(&output));
-    assert!(!stdout.contains("[Opus "), "{stdout}");
+    assert!(stdout.contains("repository "), "{stdout}");
+    assert!(stdout.contains("[main] [Opus"), "{stdout}");
+    assert!(
+        !stdout.contains(&*process_dir_name.to_string_lossy()),
+        "{stdout}"
+    );
 }
 
 #[test]
@@ -286,7 +280,7 @@ fn claude_mode_escapes_control_characters_from_model_name() {
 
     assert!(output.status.success(), "{}", error_text(&output));
     assert!(
-        stdout.contains(r"[safe\0\t\n\r\u{1b}\u{7f}\u{85} café 15k/200k (6%)]"),
+        stdout.contains(r"[safe\0\t\n\r\u{1b}\u{7f}\u{85} café high\u{1b} 15k/200k (6%)]"),
         "{stdout:?}"
     );
     assert_stdout_has_no_control_characters(&output);

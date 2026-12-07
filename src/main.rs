@@ -176,10 +176,16 @@ fn module_context(
         .ok()
         .filter(|status_json| !status_json.is_empty());
 
+    let current_dir = claude_session
+        .as_ref()
+        .and_then(|session| session.current_dir.clone())
+        .or_else(|| std::env::current_dir().ok());
+
     ModuleContext {
         exit_code,
         no_color: no_color_requested(args.no_color, no_color.as_deref()),
         claude_session,
+        current_dir,
         git_backend: args.git_backend,
         direnv_status_json,
         environments: EnvironmentState {

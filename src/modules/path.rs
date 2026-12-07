@@ -1,6 +1,5 @@
 use crate::module_trait::{Module, ModuleContext};
 use crate::modules::utils::sanitize_display_text;
-use std::env;
 use std::path::Path;
 
 pub(crate) struct PathModule;
@@ -29,11 +28,7 @@ fn normalize_relative_path(current_dir: &Path) -> String {
 
 impl Module for PathModule {
     fn render(&self, context: &ModuleContext) -> Option<String> {
-        let Ok(current_dir) = env::current_dir() else {
-            return None;
-        };
-
-        let normalized_path = normalize_relative_path(&current_dir);
+        let normalized_path = normalize_relative_path(context.current_dir.as_deref()?);
         let path = sanitize_display_text(&normalized_path);
 
         if context.no_color {
@@ -56,16 +51,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn module_renders_a_path_with_trailing_space() {
-        let module = PathModule;
-        let context = ModuleContext::default();
+    fn module_renders_the_context_directory_with_trailing_space() {
+        let temp_dir = tempfile::tempdir().expect("create temp dir");
+        let context = ModuleContext {
+            no_color: true,
+            current_dir: Some(temp_dir.path().to_path_buf()),
+            ..ModuleContext::default()
+        };
 
-        let result = module.render(&context);
-        assert!(result.is_some(), "Path module should render something");
-
-        let output = result.unwrap();
-        assert!(!output.is_empty());
-        assert!(output.ends_with(' '), "Should have trailing space");
+        assert_eq!(
+            PathModule.render(&context),
+            Some(format!("{} ", normalize_relative_path(temp_dir.path())))
+        );
     }
 
     #[test]

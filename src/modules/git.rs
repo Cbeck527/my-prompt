@@ -204,11 +204,7 @@ impl Module for GitModule {
     fn render(&self, context: &ModuleContext) -> Option<String> {
         use crate::style::{AnsiStyle, Color};
 
-        let Ok(current_dir) = std::env::current_dir() else {
-            return None;
-        };
-
-        let info = get_git_info(context.git_backend, &current_dir)?;
+        let info = get_git_info(context.git_backend, context.current_dir.as_deref()?)?;
 
         let branch = sanitize_display_text(&info.branch);
         let has_changes = info.status.modified;

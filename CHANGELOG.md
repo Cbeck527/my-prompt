@@ -6,6 +6,21 @@ minor version.
 
 ## [Unreleased]
 
+### Added
+
+- Added the reasoning effort level and the five-hour and seven-day rate-limit
+  percentages to the Claude Code status line, as in
+  `[Opus high 15k/200k (8%) 5h:24% 7d:41%]`. Each is omitted when Claude Code
+  does not report it.
+
+### Changed
+
+- **Breaking:** the Claude Code status line now reads context usage from
+  `context_window.total_input_tokens` and requires a Claude Code version that
+  sends it; older input hides the Claude segment.
+- The Claude Code status line renders the path and Git segments for Claude's
+  `workspace.current_dir`, falling back to the process working directory.
+
 ## [0.3.1] - 2026-10-10
 
 ### Added
