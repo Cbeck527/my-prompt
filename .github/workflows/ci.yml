@@ -43,19 +43,6 @@ jobs:
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@33c9ab3ef95cd57c164d9d6eb1f9a46338538d41 # v21
 
-      - name: Require Cachix write token
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
-        env:
-          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
-        run: test -n "$CACHIX_AUTH_TOKEN"
-
-      - name: Configure Cachix
-        uses: cachix/cachix-action@5f2d7c5294214f71b873db4b969586b980625e71 # v17
-        with:
-          name: my-prompt
-          authToken: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && secrets.CACHIX_AUTH_TOKEN || '' }}
-          skipPush: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/v') }}
-
       - name: Evaluate every declared Nix system
         if: runner.os == 'Linux'
         run: nix flake check --accept-flake-config --no-build --all-systems --show-trace
@@ -67,6 +54,21 @@ jobs:
           nix build --accept-flake-config --no-link --print-build-logs
           ".#packages.${NIX_SYSTEM}.my-prompt"
           ".#checks.${NIX_SYSTEM}.home-manager"
+
+      # The flake's nixConfig adds the cache as a substituter for trusted Nix
+      # users. Pushing needs only the token, so it also works on runners whose
+      # user is not trusted.
+      - name: Push the package and Home Manager check to Cachix
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          NIX_SYSTEM: ${{ matrix.system }}
+        run: |
+          : "${CACHIX_AUTH_TOKEN:?missing Cachix write token}"
+          nix build --accept-flake-config --no-link --print-out-paths \
+            ".#packages.${NIX_SYSTEM}.my-prompt" ".#checks.${NIX_SYSTEM}.home-manager" |
+            nix run --inputs-from . nixpkgs#cachix -- push my-prompt
 
   x86_64-linux:
     name: Full Nix checks (x86_64-linux)
@@ -85,8 +87,8 @@ jobs:
       - name: Audit security advisories
         run: nix run --accept-flake-config .#ci-security-audit
 
-      # The runner's user is not a trusted Nix user, so cachix-action cannot
-      # add the cache as a substituter. Pushing needs only the token.
+      # The runner's user is not a trusted Nix user, so builds here do not pull
+      # from the cache, but pushing needs only the token.
       - name: Push the package and Home Manager check to Cachix
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         shell: bash
