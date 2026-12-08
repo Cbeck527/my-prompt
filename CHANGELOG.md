@@ -6,7 +6,23 @@ minor version.
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-07
+
+### Changed
+
+- Every native CI job now pushes to Cachix with the `cachix` CLI instead of
+  `cachix-action`, and the self-hosted `x86_64-linux` job uses the runner's own
+  Nix instead of running the Nix installer.
+
+### Fixed
+
+- Fixed the release smoke test, which still sent Claude Code input without
+  `total_input_tokens` and failed every 0.4.1 release build.
+
 ## [0.4.1] - 2026-12-07
+
+Tagged but never published: its release smoke test failed. Use 0.4.2, which
+includes these changes.
 
 ### Changed
 
@@ -25,7 +41,7 @@ minor version.
 ## [0.4.0] - 2026-12-07
 
 Tagged but never published: its release workflow waited for NixCI, which no
-longer runs for this repository. Use 0.4.1, which includes these changes.
+longer runs for this repository. Use 0.4.2, which includes these changes.
 
 ### Added
 
@@ -121,7 +137,8 @@ First supported public release.
 
 Private milestone before the supported public release.
 
-[Unreleased]: https://github.com/cbeck527/my-prompt/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/cbeck527/my-prompt/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/cbeck527/my-prompt/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/cbeck527/my-prompt/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/cbeck527/my-prompt/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/cbeck527/my-prompt/compare/v0.3.0...v0.3.1
