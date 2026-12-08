@@ -22,6 +22,14 @@ minor version.
   sends it; older input hides the Claude segment.
 - The Claude Code status line renders the path and Git segments for Claude's
   `workspace.current_dir`, falling back to the process working directory.
+- Replaced the unmaintained `chrono` crate (RUSTSEC-2026-0543) with `jiff`
+  for the time segment, which reads `/etc/localtime` directly when `TZ` is
+  unset to keep prompt startup time unchanged.
+
+### Fixed
+
+- Updated `serde_json` to 1.0.157 for RUSTSEC-2026-0649 and RUSTSEC-2026-0650,
+  and replaced the yanked `pin-project-lite` 0.2.17.
 
 ## [0.3.1] - 2026-10-10
 
