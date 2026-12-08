@@ -6,7 +6,26 @@ minor version.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-07
+
+### Changed
+
+- Replaced the unmaintained `chrono` crate (RUSTSEC-2026-0543) with `jiff`
+  for the time segment, which reads `/etc/localtime` directly when `TZ` is
+  unset to keep prompt startup time unchanged.
+- Replaced NixCI with a GitHub Actions job on a self-hosted `x86_64-linux`
+  runner that runs every flake check and the security advisory audit. Tagged
+  releases run it in their quality gate instead of waiting for NixCI.
+
+### Fixed
+
+- Updated `serde_json` to 1.0.157 for RUSTSEC-2026-0649 and RUSTSEC-2026-0650,
+  and replaced the yanked `pin-project-lite` 0.2.17.
+
 ## [0.4.0] - 2026-12-07
+
+Tagged but never published: its release workflow waited for NixCI, which no
+longer runs for this repository. Use 0.4.1, which includes these changes.
 
 ### Added
 
@@ -22,17 +41,6 @@ minor version.
   sends it; older input hides the Claude segment.
 - The Claude Code status line renders the path and Git segments for Claude's
   `workspace.current_dir`, falling back to the process working directory.
-- Replaced the unmaintained `chrono` crate (RUSTSEC-2026-0543) with `jiff`
-  for the time segment, which reads `/etc/localtime` directly when `TZ` is
-  unset to keep prompt startup time unchanged.
-- Replaced NixCI with a GitHub Actions job on a self-hosted `x86_64-linux`
-  runner that runs every flake check and the security advisory audit. Tagged
-  releases run it in their quality gate instead of waiting for NixCI.
-
-### Fixed
-
-- Updated `serde_json` to 1.0.157 for RUSTSEC-2026-0649 and RUSTSEC-2026-0650,
-  and replaced the yanked `pin-project-lite` 0.2.17.
 
 ## [0.3.1] - 2026-10-10
 
@@ -113,7 +121,8 @@ First supported public release.
 
 Private milestone before the supported public release.
 
-[Unreleased]: https://github.com/cbeck527/my-prompt/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/cbeck527/my-prompt/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/cbeck527/my-prompt/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/cbeck527/my-prompt/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/cbeck527/my-prompt/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/cbeck527/my-prompt/compare/v0.2.1...v0.3.0
