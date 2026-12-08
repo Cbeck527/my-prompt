@@ -76,7 +76,6 @@
           ./.github/workflows
           ./flake.nix
           ./nix
-          ./nix-ci.nix
         ];
       };
       websiteSource = lib.fileset.toSource {
@@ -329,7 +328,7 @@
 
             buildPhase = ''
               runHook preBuild
-              nixfmt --check flake.nix nix-ci.nix nix/*.nix
+              nixfmt --check flake.nix nix/*.nix
               actionlint .github/workflows/*.yml
               runHook postBuild
             '';

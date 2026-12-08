@@ -68,14 +68,64 @@ jobs:
           ".#packages.${NIX_SYSTEM}.my-prompt"
           ".#checks.${NIX_SYSTEM}.home-manager"
 
+  x86_64-linux:
+    name: Full Nix checks (x86_64-linux)
+    # This public repository's self-hosted runners must never run code from a
+    # fork, so fork pull requests use a GitHub-hosted runner instead.
+    runs-on: >-
+      ${{
+        github.event_name == 'pull_request'
+        && github.event.pull_request.head.repo.full_name != github.repository
+        && 'ubuntu-24.04'
+        || fromJSON('["self-hosted", "Linux", "X64"]')
+      }}
+    timeout-minutes: 60
+    env:
+      # The self-hosted runner's Nix does not enable these by default.
+      NIX_CONFIG: extra-experimental-features = nix-command flakes
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
+
+      - name: Verify native runner architecture
+        run: test "$(uname -m)" = x86_64
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@33c9ab3ef95cd57c164d9d6eb1f9a46338538d41 # v21
+
+      - name: Require Cachix write token
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: test -n "$CACHIX_AUTH_TOKEN"
+
+      - name: Build the package and run every flake check
+        run: nix flake check --accept-flake-config --print-build-logs
+
+      # Runs outside the Nix sandbox so both tools fetch current RustSec data.
+      - name: Audit security advisories
+        run: nix run --accept-flake-config .#ci-security-audit
+
+      # The runner's user is not a trusted Nix user, so cachix-action cannot
+      # add the cache as a substituter. Pushing needs only the token.
+      - name: Push the package and Home Manager check to Cachix
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: >-
+          nix build --accept-flake-config --no-link --print-out-paths
+          .#packages.x86_64-linux.my-prompt .#checks.x86_64-linux.home-manager
+          | nix run --inputs-from . nixpkgs#cachix -- push my-prompt
+
   required:
     name: Required native CI
     if: ${{ always() }}
-    needs: native
+    needs: [native, x86_64-linux]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Require every native job
         env:
           NATIVE_RESULT: ${{ needs.native.result }}
-        run: test "$NATIVE_RESULT" = success
+          X86_64_LINUX_RESULT: ${{ needs.x86_64-linux.result }}
+        run: test "$NATIVE_RESULT" = success && test "$X86_64_LINUX_RESULT" = success

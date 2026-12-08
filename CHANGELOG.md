@@ -25,6 +25,9 @@ minor version.
 - Replaced the unmaintained `chrono` crate (RUSTSEC-2026-0543) with `jiff`
   for the time segment, which reads `/etc/localtime` directly when `TZ` is
   unset to keep prompt startup time unchanged.
+- Replaced NixCI with a GitHub Actions job on a self-hosted `x86_64-linux`
+  runner that runs every flake check and the security advisory audit. Tagged
+  releases run it in their quality gate instead of waiting for NixCI.
 
 ### Fixed
 
