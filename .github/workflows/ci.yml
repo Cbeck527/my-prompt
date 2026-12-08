@@ -89,7 +89,10 @@ jobs:
       - name: Verify native runner architecture
         run: test "$(uname -m)" = x86_64
 
+      # The self-hosted runner's host provides Nix, so only the GitHub-hosted
+      # runner that fork pull requests use needs it installed.
       - name: Install Nix
+        if: runner.environment == 'github-hosted'
         uses: DeterminateSystems/nix-installer-action@33c9ab3ef95cd57c164d9d6eb1f9a46338538d41 # v21
 
       - name: Require Cachix write token
