@@ -32,9 +32,8 @@ nix flake check --print-build-logs
 
 GitHub Actions runs every flake check and the security advisory audit on a
 self-hosted `x86_64-linux` runner, and builds the package and Home Manager
-activation natively on `aarch64-linux` and `aarch64-darwin`. Pull requests from
-forks run the `x86_64-linux` checks on a GitHub-hosted runner instead. Tagged
-releases run the same checks before the release builds.
+activation natively on `aarch64-linux` and `aarch64-darwin`. Tagged releases run
+the same checks before the release builds.
 
 This project does not preserve backward compatibility by default. Flag breaking
 changes explicitly and remove obsolete paths instead of adding compatibility
